@@ -4,3 +4,5 @@
 
 - [ui-composition](ui-composition.md) — Read when choosing UI components, page composition, visual tokens, or custom interface boundaries.
 - [dependency-versions](dependency-versions.md) — Read when upgrading dependencies, pinning versions, or wondering why TypeScript stays on 6.x.
+- [content-extraction](content-extraction.md) — Read when changing how web pages are fetched or how their body is extracted to Markdown.
+- [llm-handoff](llm-handoff.md) — Read when changing how extracted documents are sent to ChatGPT or Claude, including URL length limits and the clipboard fallback.
