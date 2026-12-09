@@ -3,14 +3,12 @@ import { expect, test } from "vitest";
 
 import Home from "@/app/page";
 
-test("홈 화면은 시작 안내 제목과 배포 링크를 보여준다", () => {
+test("첫 화면은 URL 입력칸, 변환 버튼, 예시 URL 두 개를 보여준다", () => {
   render(<Home />);
 
-  expect(
-    screen.getByRole("heading", { level: 1, name: /To get started/i })
-  ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Deploy Now/i })).toHaveAttribute(
-    "href",
-    expect.stringContaining("vercel.com/new")
-  );
+  expect(screen.getByRole("textbox", { name: "웹 페이지 URL" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "변환" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "예시: 블로그 글" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "예시: 긴 위키 문서" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "지우기" })).not.toBeInTheDocument();
 });
