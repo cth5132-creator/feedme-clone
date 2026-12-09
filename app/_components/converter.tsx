@@ -1,9 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CircleAlertIcon, FileXIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
 
 import { ResultCard } from "@/app/_components/result-card";
+import { SaveButton } from "@/app/saved/_components/save-button";
+import { type SaveStatus, getSaveStatus, saveArticle } from "@/app/saved/actions";
+import { takePendingSave } from "@/app/saved/pending-save";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,7 +26,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ExtractResult } from "@/lib/extract-article";
+import type { ExtractedArticle, ExtractResult } from "@/lib/extract-article";
 import { isWebUrl } from "@/lib/web-url";
 
 const EXAMPLES = [
@@ -35,7 +39,7 @@ type View =
   | { kind: "loading" }
   | { kind: "fetch-failed"; status?: number }
   | { kind: "no-content" }
-  | { kind: "result"; result: Extract<ExtractResult, { kind: "ok" }>; id: number };
+  | { kind: "result"; article: ExtractedArticle; saveStatus: SaveStatus; id: number };
 
 export function Converter() {
   const [url, setUrl] = useState("");
@@ -62,13 +66,45 @@ export function Converter() {
         body: JSON.stringify({ url: lastUrl.current }),
       });
       const data = (await res.json()) as ExtractResult;
-      next = data.kind === "ok" ? { kind: "result", result: data, id } : data;
+      if (data.kind === "ok") {
+        const saveStatus = await getSaveStatus(data.article.url).catch(() => "unsaved" as const);
+        next = { kind: "result", article: data.article, saveStatus, id };
+      } else {
+        next = data;
+      }
     } catch {
       next = { kind: "fetch-failed" };
     }
     // Ignore a response that a clear or a newer conversion has superseded.
     if (id === requestId.current) setView(next);
   }
+
+  // A save pressed while signed out resumes here after sign-in or sign-up (spec 9, 10).
+  useEffect(() => {
+    const pending = takePendingSave();
+    if (!pending) return;
+    const id = ++requestId.current;
+    lastUrl.current = pending.url;
+    void saveArticle(pending)
+      .catch(() => ({ ok: false, reason: "failed" }) as const)
+      .then((result) => {
+        if (id !== requestId.current) return;
+        if (!result.ok && result.reason === "anonymous") {
+          // Came back without signing in: nothing is saved and the request is dropped.
+          setView({ kind: "empty" });
+          return;
+        }
+        setUrl(pending.url);
+        setView({
+          kind: "result",
+          article: pending,
+          saveStatus: result.ok ? "saved" : "unsaved",
+          id,
+        });
+        if (result.ok) toast.success("저장한 글에 저장했어요");
+        else toast.error("저장하지 못했어요", { description: "잠시 후 다시 시도해 주세요." });
+      });
+  }, []);
 
   function clear() {
     requestId.current++;
@@ -207,7 +243,11 @@ export function Converter() {
 
       {/* key remounts the card per conversion, which resets the prompt choice (spec 11). */}
       {view.kind === "result" && (
-        <ResultCard key={view.id} article={view.result.article} />
+        <ResultCard
+          key={view.id}
+          article={view.article}
+          actions={<SaveButton article={view.article} initialStatus={view.saveStatus} />}
+        />
       )}
     </>
   );

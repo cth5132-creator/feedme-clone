@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CopyIcon, DownloadIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
 import { SendToLlm } from "@/app/_components/send-to-llm";
+import { SiteIcon } from "@/app/_components/site-icon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { ExtractedArticle } from "@/lib/extract-article";
@@ -16,7 +17,14 @@ import {
   toMarkdownFileName,
 } from "@/lib/markdown-export";
 
-export function ResultCard({ article }: { article: ExtractedArticle }) {
+export function ResultCard({
+  article,
+  actions,
+}: {
+  article: ExtractedArticle;
+  /** Extra buttons for the action row, after copy and download (e.g. save). */
+  actions?: ReactNode;
+}) {
   const [copied, setCopied] = useState(false);
   const markdown = buildMarkdownDocument(article);
   const displayUrl = readableUrl(article.url);
@@ -81,6 +89,7 @@ export function ResultCard({ article }: { article: ExtractedArticle }) {
           <DownloadIcon data-icon="inline-start" />
           .md 다운로드
         </Button>
+        {actions}
       </div>
 
       <SendToLlm markdown={markdown} />
@@ -96,26 +105,6 @@ export function ResultCard({ article }: { article: ExtractedArticle }) {
         </ReactMarkdown>
       </div>
     </Card>
-  );
-}
-
-function SiteIcon({ favicon, site }: { favicon: string; site: string }) {
-  const [broken, setBroken] = useState(false);
-  if (favicon && !broken) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- remote favicon of any host
-      <img
-        src={favicon}
-        alt=""
-        className="size-4 rounded-sm"
-        onError={() => setBroken(true)}
-      />
-    );
-  }
-  return (
-    <span className="grid size-4 place-items-center rounded-sm bg-muted text-[10px] font-semibold text-foreground">
-      {site.charAt(0).toUpperCase()}
-    </span>
   );
 }
 
